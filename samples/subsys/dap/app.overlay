@@ -9,6 +9,11 @@
 		port-write-cycles = <2>;
 		status = "okay";
 	};
+
+	chosen {
+		zephyr,shell-uart = &cdc_acm_uart2;
+	};
+
 	zephyr,user {
 		bboot-gpios = <&arduino_header 11 GPIO_ACTIVE_HIGH>;	/* D5 */
 	};
@@ -33,6 +38,11 @@
 	cdc_acm_uart1: cdc_acm_uart1 {
 		compatible = "zephyr,cdc-acm-uart";
 		label = "ATM34 UART1";
+	};
+
+	cdc_acm_uart2: cdc_acm_uart2 {
+		compatible = "zephyr,cdc-acm-uart";
+		label = "Commands";
 	};
 };
 
