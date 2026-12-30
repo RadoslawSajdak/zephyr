@@ -12,4 +12,57 @@
 	zephyr,user {
 		bboot-gpios = <&arduino_header 11 GPIO_ACTIVE_HIGH>;	/* D5 */
 	};
+
+	uart-bridge0 {
+		compatible = "zephyr,uart-bridge";
+		peers = <&cdc_acm_uart0 &uart0>;
+	};
+
+	uart-bridge1 {
+		compatible = "zephyr,uart-bridge";
+		peers = <&cdc_acm_uart1 &uart1>;
+	};
+};
+
+&zephyr_udc0 {
+	cdc_acm_uart0: cdc_acm_uart0 {
+		compatible = "zephyr,cdc-acm-uart";
+		label = "ATM34 UART0";
+	};
+
+	cdc_acm_uart1: cdc_acm_uart1 {
+		compatible = "zephyr,cdc-acm-uart";
+		label = "ATM34 UART1";
+	};
+};
+
+/* UART1 already uses D0 (RX) and D1 (TX) on this board */
+&uart1 {
+	status = "okay";
+};
+
+/* Move UART0 away from the on-board J-Link pins */
+&uart0_default {
+	/delete-node/ group1;
+	/delete-node/ group2;
+
+	group1 {
+		psels = <NRF_PSEL(UART_TX, 1, 4)>;	/* D3 */
+	};
+
+	group2 {
+		psels = <NRF_PSEL(UART_RX, 1, 7)>;	/* D6 */
+		bias-pull-up;
+	};
+};
+
+&uart0_sleep {
+	/delete-node/ group1;
+	/delete-node/ group2;
+
+	group1 {
+		psels = <NRF_PSEL(UART_TX, 1, 4)>,
+			<NRF_PSEL(UART_RX, 1, 7)>;
+		low-power-enable;
+	};
 };
