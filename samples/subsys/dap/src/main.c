@@ -20,12 +20,61 @@ LOG_MODULE_REGISTER(dap_sample, LOG_LEVEL_INF);
 #include "webusb.h"
 #include "msosv2.h"
 
-DAP_LINK_CONTEXT_DEFINE(sample_dap_ctx, DEVICE_DT_GET_ONE(zephyr_swdp_gpio));
+#include <zephyr/drivers/gpio.h>
+#include <zephyr/drivers/swdp.h>
+
+#define SWJ_PIN_TDI 2U /* used as BBOOT */
+
+static const struct device *const swdp = DEVICE_DT_GET_ONE(zephyr_swdp_gpio);
+static const struct gpio_dt_spec bboot = GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), bboot_gpios);
+
+static struct swdp_api atm_api;
+static struct device atm_dev;
+
+static int atm_set_pins(const struct device *dev, uint8_t pins, uint8_t value)
+{
+	const struct swdp_api *orig = swdp->api;
+
+	if (pins & BIT(SWJ_PIN_TDI)) {
+		int ret = gpio_pin_set_dt(&bboot, !!(value & BIT(SWJ_PIN_TDI)));
+
+		if (ret) {
+			return ret;
+		}
+	}
+
+	return orig->swdp_set_pins(swdp, pins, value);
+}
+
+/* Must be called before dap_link_init() */
+static int atm_wrapper_init(void)
+{
+	if (!device_is_ready(swdp) || !gpio_is_ready_dt(&bboot)) {
+		return -ENODEV;
+	}
+
+	/* Same driver, config and data; only set_pins is replaced */
+	atm_api = *(const struct swdp_api *)swdp->api;
+	atm_api.swdp_set_pins = atm_set_pins;
+	atm_dev = *swdp;
+	atm_dev.api = &atm_api;
+
+	return gpio_pin_configure_dt(&bboot, GPIO_OUTPUT_INACTIVE);
+}
+
+DAP_LINK_CONTEXT_DEFINE(sample_dap_ctx, &atm_dev);
+
 
 int main(void)
 {
 	struct usbd_context *sample_usbd;
 	int ret;
+
+	ret = atm_wrapper_init();
+	if (ret) {
+		LOG_ERR("Failed to init ATM wrapper");
+		return ret;
+	}
 
 	ret = dap_link_init(&sample_dap_ctx);
 	if (ret) {
@@ -68,6 +117,8 @@ int main(void)
 		LOG_ERR("Failed to enable device support");
 		return ret;
 	}
+
+	LOG_INF("All done. Waiting");
 
 	return 0;
 }

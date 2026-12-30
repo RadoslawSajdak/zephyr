@@ -1,18 +1,15 @@
-/*
- * Copyright (c) 2023 Nordic Semiconductor ASA
- *
- * SPDX-License-Identifier: Apache-2.0
- */
-
 / {
 	dp0 {
 		compatible = "zephyr,swdp-gpio";
 
-		clk-gpios = <&arduino_header 10 GPIO_ACTIVE_HIGH>;	/* D4 */
-		noe-gpios = <&arduino_header 9 GPIO_ACTIVE_HIGH>;	/* D3 */
+		clk-gpios = <&arduino_header 14 GPIO_ACTIVE_HIGH>;	/* D8 */
 		dio-gpios = <&arduino_header 8 GPIO_PULL_UP>;		/* D2 */
-		reset-gpios = <&arduino_header 13 GPIO_ACTIVE_LOW>;	/* D7 */
+		reset-gpios = <&arduino_header 13 GPIO_ACTIVE_HIGH>;	/* D7 */
+		keep-reset-deasserted;
 		port-write-cycles = <2>;
 		status = "okay";
+	};
+	zephyr,user {
+		bboot-gpios = <&arduino_header 11 GPIO_ACTIVE_HIGH>;	/* D5 */
 	};
 };
